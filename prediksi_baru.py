@@ -2,7 +2,7 @@ import pandas as pd
 import joblib
 
 # =====================================
-# 1. MEMUAT PREPROCESSING DAN MODEL
+# 1. MEMUAT PREPROCESSING DAN MODEL (menguji model yang sudah dilatih menggunakan data jamur baru yang dimasukkan secara manual.)
 # =====================================
 
 imputer = joblib.load("/data_uas/mushroom_imputer.pkl")

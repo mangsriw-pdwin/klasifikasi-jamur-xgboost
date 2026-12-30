@@ -1,5 +1,6 @@
 
 import pandas as pd
+#(melatih algoritma XGBoost menggunakan data training, melakukan prediksi pada data testing, kemudian mengukur performanya.)
 
 # 1. Membaca dataset
 data_train = pd.read_csv("/data_uas/mushroom_data_training_encoded.csv")
@@ -35,7 +36,7 @@ print("1 = Poisonous")
 
 from xgboost import XGBClassifier
 
-# 5. Membuat model XGBoost
+# 5. Membuat model XGBoost (parameter)
 model = XGBClassifier(
     n_estimators=100,
     max_depth=4,
@@ -104,13 +105,19 @@ plt.show()
 
 
 
-# Menampilkan 3 contoh hasil prediksi
 
+# Menampilkan 3 contoh hasil prediksi
 print("\n===== TIGA CONTOH HASIL PREDIKSI =====")
 
 contoh_prediksi = X_test.head(3).copy()
 
-contoh_prediksi["Aktual"] = y_test.loc[contoh_prediksi.index].map({
+contoh_prediksi["Probabilitas Poisonous"] = model.predict_proba(
+    X_test.head(3)
+)[:, 1]
+
+contoh_prediksi["Aktual"] = y_test.loc[
+    contoh_prediksi.index
+].map({
     0: "Edible",
     1: "Poisonous"
 })
@@ -123,7 +130,7 @@ contoh_prediksi["Prediksi"] = pd.Series(
     1: "Poisonous"
 })
 
-contoh_prediksi["Keterangan"] = (
+contoh_prediksi["Status"] = (
     contoh_prediksi["Aktual"] ==
     contoh_prediksi["Prediksi"]
 ).map({
@@ -131,11 +138,22 @@ contoh_prediksi["Keterangan"] = (
     False: "Salah"
 })
 
+contoh_prediksi.insert(
+    0, "Indeks Data Test", contoh_prediksi.index
+)
+
 print(
     contoh_prediksi[
-        ["Aktual", "Prediksi", "Keterangan"]
-    ].to_string()
+        [
+            "Indeks Data Test",
+            "Probabilitas Poisonous",
+            "Aktual",
+            "Prediksi",
+            "Status"
+        ]
+    ].to_string(index=False)
 )
+
 
 import joblib
 import os
@@ -145,3 +163,13 @@ os.makedirs("/data_uas", exist_ok=True)
 joblib.dump(model, "/data_uas/xgboost_model.pkl")
 
 print("\nModel XGBoost berhasil disimpan!")
+
+from sklearn.metrics import roc_auc_score
+
+# Menghitung probabilitas prediksi kelas Poisonous
+y_proba = model.predict_proba(X_test)[:, 1]
+
+# Menghitung ROC-AUC Score
+roc_auc = roc_auc_score(y_test, y_proba)
+
+print("\nROC AUC Score:", round(roc_auc * 100, 2), "%")
